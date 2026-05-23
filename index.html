@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherAudit — Smart Contract Audit Workspace</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-soft: #EEF2FF;
+      --accent: #DC2626;
+      --bg: #FFFFFF;
+      --surface: #F8FAFC;
+      --surface-2: #F1F5F9;
+      --text: #1E293B;
+      --muted: #64748B;
+      --line: rgba(100, 116, 139, 0.18);
+      --line-strong: rgba(79, 70, 229, 0.24);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --sidebar: 240px;
+      --mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        linear-gradient(rgba(79, 70, 229, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79, 70, 229, 0.05) 1px, transparent 1px),
+        var(--bg);
+      background-size: 28px 28px, 28px 28px, auto;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: var(--sidebar) 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: rgba(248, 250, 252, 0.9);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--primary-soft), #fff);
+      border: 1px solid rgba(79, 70, 229, 0.18);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(79, 70, 229, 0.25);
+      border-radius: 8px;
+    }
+
+    .brand-mark::after {
+      inset: 14px;
+      border-color: rgba(220, 38, 38, 0.2);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .brand p,
+    .subtle,
+    .muted { color: var(--muted); }
+    .brand p { margin: 2px 0 0; font-size: 12px; }
+
+    .nav-group h2,
+    .status-panel h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav a {
+      text-decoration: none;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      background: #fff;
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .status-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agent-row {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.75);
+    }
+
+    .agent-row-top,
+    .row-between,
+    .table-title,
+    .list-item,
+    .export-row,
+    .panel-head,
+    .finding-head,
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .agent-row strong,
+    .table-title strong,
+    .panel-title,
+    .finding-title { font-size: 14px; }
+
+    .mini-bar {
+      margin-top: 8px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .mini-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .settings-card {
+      margin-top: auto;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .main {
+      padding: 24px;
+    }
+
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero,
+    .card {
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.8) inset;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before,
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(79, 70, 229, 0.07) 1px, transparent 1px),
+        linear-gradient(rgba(79, 70, 229, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .card:hover,
+    .hero:hover {
+      border-color: rgba(79, 70, 229, 0.25);
+      box-shadow: var(--shadow);
+      transform: translateY(-1px);
+    }
+
+    .hero-content,
+    .card-content { position: relative; z-index: 1; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: 36px;
+      line-height: 1.15;
+      max-width: 12ch;
+    }
+
+    .hero p {
+      margin: 16px 0 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    button,
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font: inherit;
+      cursor: pointer;
+      min-height: 44px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(100, 116, 139, 0.25);
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .metric {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--line);
+    }
+
+    .metric .label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .metric strong {
+      font-size: 28px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .grid-4,
+    .grid-3,
+    .grid-2,
+    .board-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .board-grid { grid-template-columns: 1.4fr 1fr; }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .section-copy {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .stat-card h3,
+    .panel-title,
+    .column h3,
+    .card h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .stat-card .big {
+      font-size: 30px;
+      font-weight: 700;
+      margin: 14px 0 8px;
+    }
+
+    .stat-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-success { background: rgba(16,185,129,0.12); color: var(--success); }
+    .badge-warning { background: rgba(245,158,11,0.15); color: var(--warning); }
+    .badge-error { background: rgba(239,68,68,0.12); color: var(--error); }
+    .badge-info { background: rgba(59,130,246,0.12); color: var(--info); }
+    .badge-primary { background: rgba(79,70,229,0.12); color: var(--primary); }
+    .badge-muted { background: rgba(100,116,139,0.12); color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      position: relative;
+      z-index: 1;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(100,116,139,0.2);
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(100,116,139,0.1);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .coverage-list,
+    .check-list,
+    .export-list,
+    .signal-list,
+    .path-steps {
+      display: grid;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .coverage-item,
+    .check-item,
+    .export-item,
+    .signal-item {
+      background: rgba(255,255,255,0.84);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .progress {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .progress.red > span { background: var(--accent); }
+    .progress.green > span { background: var(--success); }
+    .progress.orange > span { background: var(--warning); }
+
+    .columns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .column {
+      background: rgba(255,255,255,0.7);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 360px;
+    }
+
+    .finding {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--primary);
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .finding.critical { border-left-color: var(--accent); }
+    .finding.high { border-left-color: #F97316; }
+    .finding.medium { border-left-color: var(--warning); }
+    .finding.low { border-left-color: var(--info); }
+
+    .finding p {
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .finding-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .path-steps {
+      counter-reset: step;
+    }
+
+    .step {
+      position: relative;
+      padding: 16px 16px 16px 56px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.84);
+    }
+
+    .step::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .step::after {
+      content: "";
+      position: absolute;
+      left: 29px;
+      top: 48px;
+      bottom: -12px;
+      width: 2px;
+      background: rgba(79, 70, 229, 0.12);
+    }
+
+    .step:last-child::after { display: none; }
+
+    .step h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .step p,
+    .step ul {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .step ul { padding-left: 18px; margin-top: 8px; }
+
+    .check-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+      gap: 12px;
+    }
+
+    .check-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(79,70,229,0.1);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .check-item.done .check-icon {
+      background: rgba(16,185,129,0.12);
+      color: var(--success);
+    }
+
+    .check-item.blocked .check-icon {
+      background: rgba(239,68,68,0.12);
+      color: var(--error);
+    }
+
+    .export-row {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.85);
+    }
+
+    .chart-wrap {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .legend {
+      display: grid;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.84);
+      font-size: 14px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+    }
+
+    .blueprint {
+      width: 100%;
+      min-height: 260px;
+      border: 1px dashed rgba(79,70,229,0.25);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.74);
+      padding: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .bp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .bp-node {
+      border: 1px solid rgba(79,70,229,0.25);
+      background: rgba(238,242,255,0.6);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 86px;
+    }
+
+    .bp-node.red {
+      border-color: rgba(220,38,38,0.25);
+      background: rgba(254,242,242,0.8);
+    }
+
+    .footer-note {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 1180px) {
+      .hero-grid,
+      .board-grid,
+      .chart-wrap,
+      .grid-4,
+      .grid-3,
+      .grid-2,
+      .columns {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .main { padding: 16px; }
+      .hero,
+      .card { padding: 18px; }
+      .hero h2 { font-size: 30px; }
+      .hero-grid,
+      .grid-4,
+      .grid-3,
+      .grid-2,
+      .board-grid,
+      .columns,
+      .chart-wrap,
+      .hero-metrics,
+      .bp-grid {
+        grid-template-columns: 1fr;
+      }
+      th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>AetherAudit</h1>
+          <p>Multi-agent audit workspace</p>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <h2>Workspace</h2>
+        <nav class="nav">
+          <a href="#overview" class="active">Scan Dashboard</a>
+          <a href="#inventory">Contract Analysis</a>
+          <a href="#findings">Vulnerability Map</a>
+          <a href="#exploit-path">Exploit Path</a>
+          <a href="#remediation">Remediation Guide</a>
+          <a href="#export">Report Export</a>
+        </nav>
+      </div>
+
+      <div class="status-panel">
+        <h2>Agent Status</h2>
+        <div class="status-list">
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Decompiler</strong><span class="badge badge-success">Ready</span></div>
+            <div class="subtle">287 contracts normalized</div>
+            <div class="mini-bar"><span style="width: 96%"></span></div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Classifier</strong><span class="badge badge-success">Stable</span></div>
+            <div class="subtle">Bridge / Staking / AMM / L2</div>
+            <div class="mini-bar"><span style="width: 92%"></span></div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Domain Specialist</strong><span class="badge badge-warning">Running</span></div>
+            <div class="subtle">241 active rule evaluations</div>
+            <div class="mini-bar"><span style="width: 81%"></span></div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Attack Simulator</strong><span class="badge badge-error">Hot Path</span></div>
+            <div class="subtle">3 exploit candidates under replay</div>
+            <div class="mini-bar"><span style="width: 68%"></span></div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Impact Analyzer</strong><span class="badge badge-info">Queued</span></div>
+            <div class="subtle">TVL and dependency model refresh</div>
+            <div class="mini-bar"><span style="width: 74%"></span></div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-top"><strong>Remediation Advisor</strong><span class="badge badge-success">Ready</span></div>
+            <div class="subtle">9 patch recommendations validated</div>
+            <div class="mini-bar"><span style="width: 89%"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="row-between">
+          <strong>Scope</strong>
+          <span class="badge badge-primary">Mainnet + Arbitrum</span>
+        </div>
+        <p class="subtle">Daily token budget aligned to the 8M target. Continuous domain-specific scanning enabled.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="shell">
+        <section class="hero" id="overview">
+          <div class="hero-content hero-grid">
+            <div>
+              <div class="eyebrow">Audit session • Aether Bridge Stack • Live triage</div>
+              <h2>Professional AI smart contract audit workspace</h2>
+              <p>
+                AetherAudit classifies protocol domains, applies specialist rules, simulates exploit feasibility, and delivers remediation guidance in a single operational surface. This prototype reflects the PRD pipeline: decompiler, classifier, domain specialist, attack simulator, impact analysis, and patch advisory.
+              </p>
+              <div class="hero-actions">
+                <button class="btn-primary" id="runScanBtn">Run differential scan</button>
+                <button class="btn-secondary" id="exportBtn">Queue board report</button>
+              </div>
+            </div>
+            <div class="hero-metrics">
+              <div class="metric">
+                <span class="label">Contracts in scope</span>
+                <strong id="contractsCount">14</strong>
+                <span class="muted">6 critical paths mapped</span>
+              </div>
+              <div class="metric">
+                <span class="label">Detection rate</span>
+                <strong>78.4%</strong>
+                <span class="muted">Above target &gt;75%</span>
+              </div>
+              <div class="metric">
+                <span class="label">Daily token burn</span>
+                <strong>7.2M</strong>
+                <span class="muted">Below 8M grant allocation</span>
+              </div>
+              <div class="metric">
+                <span class="label">TVL at modeled risk</span>
+                <strong>$148M</strong>
+                <span class="muted">Dependent liquidity included</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-4" aria-label="Audit coverage cards">
+          <article class="card stat-card">
+            <div class="card-content">
+              <span class="badge badge-primary">Bridge Domain</span>
+              <div class="big">8 / 8</div>
+              <h3>Bridge rules covered</h3>
+              <p class="section-copy">Replay, validator set, nonce reuse, message ordering, proof forgery, and token mapping logic verified.</p>
+              <div class="stat-foot"><span>Confidence</span><strong>94%</strong></div>
+            </div>
+          </article>
+          <article class="card stat-card">
+            <div class="card-content">
+              <span class="badge badge-warning">Staking Domain</span>
+              <div class="big">9 / 10</div>
+              <h3>Staking rules covered</h3>
+              <p class="section-copy">Reward accounting and epoch edges mostly complete; one slashing branch pending runtime validation.</p>
+              <div class="stat-foot"><span>Pending branch</span><strong>1</strong></div>
+            </div>
+          </article>
+          <article class="card stat-card">
+            <div class="card-content">
+              <span class="badge badge-info">AMM / DEX</span>
+              <div class="big">11 / 12</div>
+              <h3>AMM logic coverage</h3>
+              <p class="section-copy">Flash-loan and router path rules passed. Concentrated-liquidity tick crossing requires manual replay.</p>
+              <div class="stat-foot"><span>False positive est.</span><strong>14%</strong></div>
+            </div>
+          </article>
+          <article class="card stat-card">
+            <div class="card-content">
+              <span class="badge badge-error">Exploit simulation</span>
+              <div class="big">3</div>
+              <h3>Feasible attack paths</h3>
+              <p class="section-copy">Two high-confidence bridge routes and one medium-confidence reward extraction sequence remain exploitable.</p>
+              <div class="stat-foot"><span>Max severity</span><strong>9.6/10</strong></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="grid-2">
+          <article class="card" id="inventory">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Contract inventory</h3>
+                  <p class="section-copy">Categorized inventory routed by deterministic classification before specialist review.</p>
+                </div>
+                <span class="badge badge-primary">14 assets</span>
+              </div>
+              <table aria-label="Contract inventory table">
+                <thead>
+                  <tr>
+                    <th>Contract</th>
+                    <th>Category</th>
+                    <th>Chain</th>
+                    <th>Coverage</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>AetherBridgeRouter</strong><div class="mono">0xA3f...91c2</div></td>
+                    <td>Bridge</td>
+                    <td>Ethereum</td>
+                    <td>98%</td>
+                    <td><span class="badge badge-error">Critical findings</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>ValidatorSetManager</strong><div class="mono">0x6be...744a</div></td>
+                    <td>Bridge / Governance</td>
+                    <td>Ethereum</td>
+                    <td>91%</td>
+                    <td><span class="badge badge-warning">Review required</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>WrappedAssetVault</strong><div class="mono">0x88d...e130</div></td>
+                    <td>Vault</td>
+                    <td>Arbitrum</td>
+                    <td>95%</td>
+                    <td><span class="badge badge-success">No criticals</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>EpochStakingCore</strong><div class="mono">0xb9A...13fd</div></td>
+                    <td>Staking</td>
+                    <td>Ethereum</td>
+                    <td>89%</td>
+                    <td><span class="badge badge-warning">Math edge case</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>LiquidityRelayAMM</strong><div class="mono">0x03c...7aa1</div></td>
+                    <td>AMM / DEX</td>
+                    <td>Arbitrum</td>
+                    <td>93%</td>
+                    <td><span class="badge badge-info">Monitor oracle</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Audit coverage</h3>
+                  <p class="section-copy">Rule-set completion across target domains and specialist agents.</p>
+                </div>
+                <span class="badge badge-muted">6 agents</span>
+              </div>
+              <div class="coverage-list">
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Decompiler normalization</strong><span>96%</span></div>
+                  <div class="progress green"><span style="width:96%"></span></div>
+                </div>
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Category classifier confidence</strong><span>92%</span></div>
+                  <div class="progress"><span style="width:92%"></span></div>
+                </div>
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Domain-specific rule execution</strong><span>88%</span></div>
+                  <div class="progress"><span style="width:88%"></span></div>
+                </div>
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Attack simulation feasibility</strong><span>73%</span></div>
+                  <div class="progress orange"><span style="width:73%"></span></div>
+                </div>
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Impact modeling depth</strong><span>84%</span></div>
+                  <div class="progress"><span style="width:84%"></span></div>
+                </div>
+                <div class="coverage-item">
+                  <div class="row-between"><strong>Remediation patch readiness</strong><span>79%</span></div>
+                  <div class="progress red"><span style="width:79%"></span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="card" id="findings">
+          <div class="card-content">
+            <div class="section-head">
+              <div>
+                <h3 class="section-title">Findings board</h3>
+                <p class="section-copy">Triage board grouped by operational urgency. Findings mirror bridge, staking, and AMM-specific attack surfaces from the PRD.</p>
+              </div>
+              <span class="badge badge-error" id="liveFindingCount">9 open findings</span>
+            </div>
+            <div class="columns">
+              <div class="column">
+                <div class="table-title"><strong>Immediate</strong><span class="badge badge-error">3 items</span></div>
+                <div class="finding critical">
+                  <div class="finding-head"><strong class="finding-title">Nonce reuse across chains</strong><span class="badge badge-error">Critical</span></div>
+                  <p>Bridge router accepts a fulfilled message when the destination nonce is replayed under an alternate chain context.</p>
+                  <div class="finding-meta"><span>Agent 3 + Agent 4</span><span>Confidence 0.97</span><span>TVL exposure $91M</span></div>
+                </div>
+                <div class="finding critical">
+                  <div class="finding-head"><strong class="finding-title">Validator quorum desync</strong><span class="badge badge-error">Critical</span></div>
+                  <p>Out-of-date validator cache can be used to satisfy a stale threshold during a governance lag window.</p>
+                  <div class="finding-meta"><span>Cross-chain finality risk</span><span>Window 18 min</span></div>
+                </div>
+                <div class="finding high">
+                  <div class="finding-head"><strong class="finding-title">Withdrawal proof forgery path</strong><span class="badge badge-warning">High</span></div>
+                  <p>Proof format parser is lenient on zero-length sibling nodes, enabling malformed witness acceptance in edge cases.</p>
+                  <div class="finding-meta"><span>Exploit cost $420k</span><span>Detection difficulty High</span></div>
+                </div>
+              </div>
+
+              <div class="column">
+                <div class="table-title"><strong>Scheduled</strong><span class="badge badge-warning">4 items</span></div>
+                <div class="finding medium">
+                  <div class="finding-head"><strong class="finding-title">Epoch reward rounding drift</strong><span class="badge badge-warning">Medium</span></div>
+                  <p>Compound reward math accumulates favorable dust for rapid stake/unstake cycles near epoch boundaries.</p>
+                  <div class="finding-meta"><span>Staking domain</span><span>Affected users 412</span></div>
+                </div>
+                <div class="finding medium">
+                  <div class="finding-head"><strong class="finding-title">Oracle TWAP freshness gap</strong><span class="badge badge-warning">Medium</span></div>
+                  <p>AMM relay trusts a stale TWAP during low-liquidity intervals, increasing price manipulation surface.</p>
+                  <div class="finding-meta"><span>MEV-assisted</span><span>Arbitrum</span></div>
+                </div>
+                <div class="finding low">
+                  <div class="finding-head"><strong class="finding-title">Proxy implementation drift</strong><span class="badge badge-info">Low</span></div>
+                  <p>Storage gap reservation is inconsistent with deployment notes but not currently exploitable.</p>
+                  <div class="finding-meta"><span>Requires upgrade action</span></div>
+                </div>
+                <div class="finding low">
+                  <div class="finding-head"><strong class="finding-title">Timelock event ambiguity</strong><span class="badge badge-info">Low</span></div>
+                  <p>Monitoring hooks may miss cancellation intent due to duplicated event signatures.</p>
+                  <div class="finding-meta"><span>Observability issue</span></div>
+                </div>
+              </div>
+
+              <div class="column">
+                <div class="table-title"><strong>Resolved candidates</strong><span class="badge badge-success">2 verified</span></div>
+                <div class="finding low">
+                  <div class="finding-head"><strong class="finding-title">Router path manipulation</strong><span class="badge badge-success">Patched</span></div>
+                  <p>Minimum output floor now enforced per hop in the relay swap router. Replay tests passed.</p>
+                  <div class="finding-meta"><span>Foundry patch ✅</span><span>Compiled cleanly</span></div>
+                </div>
+                <div class="finding low">
+                  <div class="finding-head"><strong class="finding-title">Stake reentrancy guard</strong><span class="badge badge-success">Patched</span></div>
+                  <p>NonReentrant modifier and pull-based reward claim path eliminated the recursive stake callback route.</p>
+                  <div class="finding-meta"><span>Regression tests 14/14</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="board-grid" id="exploit-path">
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Exploit path panel</h3>
+                  <p class="section-copy">Representative attack chain generated from the simulator with bridge-specific reasoning and real-world prerequisites.</p>
+                </div>
+                <span class="badge badge-error">Feasible</span>
+              </div>
+              <div class="path-steps">
+                <div class="step">
+                  <h4>Acquire stale validator context</h4>
+                  <p>Attacker watches governance lag and captures a signed root before validator rotation is finalized on the destination chain.</p>
+                  <ul>
+                    <li>Prerequisite: validator update propagation delay</li>
+                    <li>Capital required: negligible upfront cost</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <h4>Replay bridge message with reused nonce</h4>
+                  <p>The router validates a nonce in local scope only, allowing an already-fulfilled message to be reintroduced via alternate chain metadata.</p>
+                </div>
+                <div class="step">
+                  <h4>Forge permissive withdrawal proof branch</h4>
+                  <p>Malformed sibling nodes pass parsing in a lenient proof branch, allowing state transition acceptance under stale quorum.</p>
+                </div>
+                <div class="step">
+                  <h4>Drain wrapped asset vault</h4>
+                  <p>Attacker exits through the wrapped vault and realizes profit before monitoring flags the second fulfillment.</p>
+                  <ul>
+                    <li>Expected profit: $27.4M</li>
+                    <li>Attack complexity: High</li>
+                    <li>Detection difficulty: Medium-high</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Architecture blueprint</h3>
+                  <p class="section-copy">The workspace mirrors the six-agent pipeline and output layers described in the product requirements.</p>
+                </div>
+                <span class="badge badge-primary">Pipeline view</span>
+              </div>
+              <div class="blueprint" aria-hidden="true">
+                <div class="row-between"><strong>Source / Bytecode Intake</strong><span class="mono">300 contracts/day</span></div>
+                <div class="bp-grid">
+                  <div class="bp-node">
+                    <strong>Agent 1</strong>
+                    <p class="section-copy">Decompiler normalizes source, ABI, storage layout, and external calls.</p>
+                  </div>
+                  <div class="bp-node">
+                    <strong>Agent 2</strong>
+                    <p class="section-copy">Deterministic classifier routes bridge, staking, AMM, lending, vault, and L2 contracts.</p>
+                  </div>
+                  <div class="bp-node red">
+                    <strong>Agent 3</strong>
+                    <p class="section-copy">Domain specialist executes category-specific rules and attack surface mapping.</p>
+                  </div>
+                  <div class="bp-node red">
+                    <strong>Agent 4</strong>
+                    <p class="section-copy">Attack simulator generates exploit tests, prerequisites, and capital profile.</p>
+                  </div>
+                  <div class="bp-node">
+                    <strong>Agent 5</strong>
+                    <p class="section-copy">Impact analyzer estimates TVL loss, user exposure, and cascading dependencies.</p>
+                  </div>
+                  <div class="bp-node">
+                    <strong>Agent 6</strong>
+                    <p class="section-copy">Remediation advisor produces patches, best practices, and monitoring guidance.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="grid-2" id="remediation">
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Remediation checklist</h3>
+                  <p class="section-copy">Prioritized mitigation plan aligned to fix verification, compilation confidence, and deployment sequencing.</p>
+                </div>
+                <span class="badge badge-warning">4 actions pending</span>
+              </div>
+              <div class="check-list">
+                <div class="check-item done">
+                  <div class="check-icon">✓</div>
+                  <div>
+                    <strong>Introduce chain-scoped nonce ledger</strong>
+                    <div class="section-copy">Bind nonce consumption to source chain, message root, and fulfillment context before release.</div>
+                  </div>
+                  <span class="badge badge-success">Verified</span>
+                </div>
+                <div class="check-item">
+                  <div class="check-icon">2</div>
+                  <div>
+                    <strong>Harden proof parser invariants</strong>
+                    <div class="section-copy">Reject zero-length witness nodes and canonicalize Merkle branch ordering before verification.</div>
+                  </div>
+                  <span class="badge badge-warning">In review</span>
+                </div>
+                <div class="check-item">
+                  <div class="check-icon">3</div>
+                  <div>
+                    <strong>Invalidate stale validator snapshots</strong>
+                    <div class="section-copy">Add epoch-bound quorum checks and force validator root freshness against finalized governance state.</div>
+                  </div>
+                  <span class="badge badge-warning">Patch draft</span>
+                </div>
+                <div class="check-item">
+                  <div class="check-icon">4</div>
+                  <div>
+                    <strong>Replay simulator against shadow fork</strong>
+                    <div class="section-copy">Run Foundry exploit tests under production-like liquidity and validator timing assumptions.</div>
+                  </div>
+                  <span class="badge badge-primary">Queued</span>
+                </div>
+                <div class="check-item blocked">
+                  <div class="check-icon">!</div>
+                  <div>
+                    <strong>Coordinate bridge pause runbook</strong>
+                    <div class="section-copy">Emergency response contacts for the relayer council are incomplete; incident drill cannot be signed off.</div>
+                  </div>
+                  <span class="badge badge-error">Blocked</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Severity distribution</h3>
+                  <p class="section-copy">Inline SVG overview of current open findings across severity bands.</p>
+                </div>
+                <span class="badge badge-muted">Open only</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 320 240" role="img" aria-label="Severity chart showing counts by level" style="width:100%; height:auto;">
+                  <rect x="0" y="0" width="320" height="240" rx="14" fill="#FFFFFF" stroke="rgba(100,116,139,0.18)"/>
+                  <g stroke="rgba(100,116,139,0.15)">
+                    <line x1="44" y1="40" x2="44" y2="198" />
+                    <line x1="44" y1="198" x2="286" y2="198" />
+                    <line x1="44" y1="158" x2="286" y2="158" />
+                    <line x1="44" y1="118" x2="286" y2="118" />
+                    <line x1="44" y1="78" x2="286" y2="78" />
+                  </g>
+                  <g font-family="Inter, system-ui, sans-serif" font-size="11" fill="#64748B">
+                    <text x="18" y="202">0</text>
+                    <text x="18" y="162">1</text>
+                    <text x="18" y="122">2</text>
+                    <text x="18" y="82">3</text>
+                    <text x="62" y="216">Critical</text>
+                    <text x="120" y="216">High</text>
+                    <text x="176" y="216">Medium</text>
+                    <text x="245" y="216">Low</text>
+                  </g>
+                  <rect x="62" y="78" width="36" height="120" rx="8" fill="#DC2626" opacity="0.95"/>
+                  <rect x="120" y="118" width="36" height="80" rx="8" fill="#F97316" opacity="0.95"/>
+                  <rect x="178" y="78" width="36" height="120" rx="8" fill="#F59E0B" opacity="0.95"/>
+                  <rect x="236" y="38" width="36" height="160" rx="8" fill="#3B82F6" opacity="0.95"/>
+                  <g font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600" fill="#1E293B">
+                    <text x="76" y="70">3</text>
+                    <text x="134" y="110">2</text>
+                    <text x="192" y="70">3</text>
+                    <text x="250" y="30">4</text>
+                  </g>
+                </svg>
+                <div class="legend">
+                  <div class="legend-item"><span><span class="swatch" style="background:#DC2626"></span>Critical</span><strong>3</strong></div>
+                  <div class="legend-item"><span><span class="swatch" style="background:#F97316"></span>High</span><strong>2</strong></div>
+                  <div class="legend-item"><span><span class="swatch" style="background:#F59E0B"></span>Medium</span><strong>3</strong></div>
+                  <div class="legend-item"><span><span class="swatch" style="background:#3B82F6"></span>Low</span><strong>4</strong></div>
+                  <div class="legend-item"><span><span class="swatch" style="background:#4F46E5"></span>Max severity score</span><strong>9.6 / 10</strong></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="grid-2" id="export">
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Report export</h3>
+                  <p class="section-copy">Deliverables tailored for board review, engineering remediation, and incident response coordination.</p>
+                </div>
+                <span class="badge badge-primary" id="exportStatus">3 exports ready</span>
+              </div>
+              <div class="export-list">
+                <div class="export-row">
+                  <div>
+                    <strong>Executive risk brief</strong>
+                    <div class="section-copy">1-page summary with TVL exposure, severity distribution, and go/no-go release call.</div>
+                  </div>
+                  <button class="btn-secondary export-action">Export PDF</button>
+                </div>
+                <div class="export-row">
+                  <div>
+                    <strong>Engineering patch packet</strong>
+                    <div class="section-copy">Annotated finding detail, patch recommendations, and regression test checklist.</div>
+                  </div>
+                  <button class="btn-secondary export-action">Export JSON</button>
+                </div>
+                <div class="export-row">
+                  <div>
+                    <strong>Simulator replay bundle</strong>
+                    <div class="section-copy">Foundry exploit sequence, prerequisites, flash-loan assumptions, and expected-profit model.</div>
+                  </div>
+                  <button class="btn-secondary export-action">Export ZIP</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-content">
+              <div class="section-head">
+                <div>
+                  <h3 class="section-title">Operational signals</h3>
+                  <p class="section-copy">Success metrics and risk posture pulled from the product plan.</p>
+                </div>
+                <span class="badge badge-info">Monitoring</span>
+              </div>
+              <div class="signal-list">
+                <div class="signal-item row-between"><span>Detection rate target</span><strong>&gt;75% • now 78.4%</strong></div>
+                <div class="signal-item row-between"><span>False positive target</span><strong>&lt;20% • now 14%</strong></div>
+                <div class="signal-item row-between"><span>Domain coverage</span><strong>8 categories</strong></div>
+                <div class="signal-item row-between"><span>Scan throughput</span><strong>300 contracts/day</strong></div>
+                <div class="signal-item row-between"><span>Fix quality</span><strong>91% compilable patches</strong></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="footer-note">
+          <span>Prototype aligned to PRD and design guidance for a light architectural blueprint audit interface.</span>
+          <span id="footerState">Last refresh: live sample dataset • English UI copy</span>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const runScanBtn = document.getElementById('runScanBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const contractsCount = document.getElementById('contractsCount');
+    const findingCount = document.getElementById('liveFindingCount');
+    const exportStatus = document.getElementById('exportStatus');
+    const footerState = document.getElementById('footerState');
+
+    let scanRuns = 0;
+    let exportsQueued = 3;
+
+    runScanBtn.addEventListener('click', () => {
+      scanRuns += 1;
+      contractsCount.textContent = String(14 + scanRuns);
+      findingCount.textContent = scanRuns % 2 === 1 ? '8 open findings • 1 suppressed duplicate' : '9 open findings';
+      footerState.textContent = `Last refresh: differential scan #${scanRuns} completed • replay window updated`;
+      runScanBtn.textContent = 'Differential scan completed';
+      setTimeout(() => {
+        runScanBtn.textContent = 'Run differential scan';
+      }, 1600);
+    });
+
+    exportBtn.addEventListener('click', () => {
+      exportsQueued += 1;
+      exportStatus.textContent = `${exportsQueued} exports ready`;
+      footerState.textContent = 'Last refresh: board report queued for delivery';
+      exportBtn.textContent = 'Report queued';
+      setTimeout(() => {
+        exportBtn.textContent = 'Queue board report';
+      }, 1500);
+    });
+
+    document.querySelectorAll('.export-action').forEach((button) => {
+      button.addEventListener('click', () => {
+        const original = button.textContent;
+        button.textContent = 'Prepared';
+        footerState.textContent = `${original} prepared from sample data`;
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1300);
+      });
+    });
+  </script>
+</body>
+</html>
